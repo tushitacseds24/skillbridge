@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkillBridge AI – Career Guidance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+<div class="canvas-bg" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- ══ HEADER ═══════════════════════════════════════════════════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <span>S</span>
+    </div>
+    <div class="logo-text">
+      SkillBridge <span class="ai-badge">AI</span>
+    </div>
+  </div>
+
+  <!-- Step wizard -->
+  <nav class="wizard">
+    <div class="wz-step active" id="wz1">
+      <div class="wz-dot"><span>1</span></div>
+      <div class="wz-label">Select Role</div>
+    </div>
+    <div class="wz-connector" id="wc1"></div>
+    <div class="wz-step" id="wz2">
+      <div class="wz-dot"><span>2</span></div>
+      <div class="wz-label">Upload Resume</div>
+    </div>
+    <div class="wz-connector" id="wc2"></div>
+    <div class="wz-step" id="wz3">
+      <div class="wz-dot"><span>3</span></div>
+      <div class="wz-label">View Results</div>
+    </div>
+  </nav>
+</header>
+
+<main>
+
+<!-- ══ STEP 1 ═══════════════════════════════════════════════════════ -->
+<section id="step1" class="step active">
+  <div class="step-header">
+    <div class="step-tag">Step 01</div>
+    <h1>Choose Your Target Role</h1>
+    <p>Select the career path you'd like your resume evaluated against. Our system will score your fit and suggest better matches if needed.</p>
+  </div>
+
+  <!-- Dynamic role cards injected by JS (now includes difficulty badge) -->
+  <div class="role-grid" id="roleGrid">
+    <div class="loading-roles">Loading roles…</div>
+  </div>
+
+  <div class="step-actions">
+    <button class="btn-primary" id="toStep2" onclick="goStep2()" disabled>
+      Continue <span class="btn-arrow">→</span>
+    </button>
+  </div>
+</section>
+
+<!-- ══ STEP 2 ═══════════════════════════════════════════════════════ -->
+<section id="step2" class="step">
+  <div class="step-header">
+    <div class="step-tag">Step 02</div>
+    <h1>Upload Your Resume</h1>
+    <p>We'll extract skills automatically. Make sure your PDF has selectable text (not a scanned image).</p>
+  </div>
+
+  <div class="chosen-pill" id="chosenPill"></div>
+
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept=".pdf" hidden/>
+    <div class="dz-icon">📄</div>
+    <div class="dz-main">Drag & drop your PDF resume here</div>
+    <div class="dz-or">— or —</div>
+    <button class="btn-outline" onclick="document.getElementById('fileInput').click()">Browse File</button>
+    <div class="dz-filename" id="dzFilename">No file selected</div>
+  </div>
+
+  <div class="step-actions dual">
+    <button class="btn-ghost" onclick="goStep1()">← Back</button>
+    <button class="btn-primary" id="analyzeBtn" onclick="runAnalysis()" disabled>
+      <span id="btnLabel">Analyze Resume</span>
+      <span class="spin" id="spin" hidden></span>
+    </button>
+  </div>
+</section>
+
+<!-- ══ STEP 3 — RESULTS ═══════════════════════════════════════════════ -->
+<section id="step3" class="step">
+
+  <!-- Profile Summary bar -->
+  <div class="summary-bar" id="summaryBar">
+    <div class="sb-role">
+      <span class="sb-icon" id="sbIcon"></span>
+      <div>
+        <div class="sb-name" id="sbName"></div>
+        <div class="sb-label">Target Role</div>
+      </div>
+    </div>
+    <div class="sb-divider"></div>
+    <div class="sb-stat"><div class="sb-val" id="sbPct"></div><div class="sb-key">Match Score</div></div>
+    <div class="sb-divider"></div>
+    <div class="sb-stat"><div class="sb-val" id="sbFound"></div><div class="sb-key">Skills Found</div></div>
+    <div class="sb-divider"></div>
+    <div class="sb-stat"><div class="sb-val" id="sbMissing"></div><div class="sb-key">Skills to Gain</div></div>
+    <div class="fit-pill" id="fitPill"></div>
+    <div class="confidence-badge" id="confidenceBadge"></div>
+  </div>
+
+  <!-- Two-column grid -->
+  <div class="results-grid">
+
+    <!-- LEFT -->
+    <div class="results-left">
+
+      <!-- Match Score -->
+      <div class="card score-card">
+        <div class="card-head">Match Score</div>
+        <div class="ring-wrap">
+          <svg viewBox="0 0 144 144" class="ring-svg">
+            <defs>
+              <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%"   stop-color="var(--ga)"/>
+                <stop offset="100%" stop-color="var(--gb)"/>
+              </linearGradient>
+            </defs>
+            <circle class="r-bg"   cx="72" cy="72" r="60"/>
+            <circle class="r-fill" cx="72" cy="72" r="60" id="rFill"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-pct" id="ringPct">0%</div>
+            <div class="ring-fit" id="ringFit"></div>
+          </div>
+        </div>
+
+        <!-- Role comparison bars -->
+        <div class="compare-title">All Role Comparison</div>
+        <div class="compare-bars" id="compareBars"></div>
+      </div>
+
+      <!-- AI Insight -->
+      <div class="card insight-card">
+        <div class="card-head">🧠 AI Career Insight</div>
+        <p class="insight-body" id="insightBody"></p>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="results-right">
+
+      <!-- Why This Role Fits You -->
+      <div class="card reasoning-card">
+        <div class="card-head">🎯 Why This Role Fits You</div>
+        <p class="reasoning-body" id="reasoningBody"></p>
+      </div>
+
+      <!-- Skills Found -->
+      <div class="card">
+        <div class="card-head">✅ Core Skills Found</div>
+        <div class="chips" id="foundCore"></div>
+        <div class="card-head sub">Additional Skills</div>
+        <div class="chips" id="foundSecondary"></div>
+        <div class="card-head sub">Soft Skills</div>
+        <div class="chips" id="foundSoft"></div>
+      </div>
+
+      <!-- Skills to Improve -->
+      <div class="card">
+        <div class="card-head">📈 Skills to Improve</div>
+        <div class="missing-section" id="missingSection"></div>
+      </div>
+
+      <!-- Alternative Career Paths -->
+      <div class="card alt-paths-card" id="altCard">
+        <div class="card-head">🔄 Alternative Career Paths</div>
+        <p class="alt-note" id="altNote"></p>
+        <div id="altList"></div>
+      </div>
+
+      <!-- ATS Score -->
+      <div class="card ats-card">
+        <div class="card-head">📋 ATS Resume Score</div>
+        <div class="ats-score-row">
+          <div class="ats-score-circle" id="atsCircle">
+            <span class="ats-score-val" id="atsVal">—</span>
+            <span class="ats-score-max">/10</span>
+          </div>
+          <div class="ats-breakdown" id="atsBreakdown"></div>
+        </div>
+        <div class="ats-tips" id="atsTips"></div>
+      </div>
+
+      <!-- Before / After Bullets -->
+      <div class="card bullets-card">
+        <div class="card-head">✍️ Resume Bullet Makeover Examples</div>
+        <p style="font-size:13px;color:var(--t2);margin-bottom:14px">Turn weak bullets into powerful, ATS-ready ones:</p>
+        <div id="bulletExamples"></div>
+      </div>
+
+    </div><!-- /results-right -->
+  </div>
+
+  <!-- Project-Based Roadmap -->
+  <div class="card roadmap-card">
+    <div class="card-head">🗺️ Project-Based Roadmap — <span id="rmRole"></span></div>
+    <p style="font-size:13px;color:var(--t2);margin-bottom:18px">Build these projects in order. Each one adds a real bullet to your resume.</p>
+    <div class="proj-roadmap" id="roadmapWrap"></div>
+  </div>
+
+  <!-- Skill-Gap Projects -->
+  <div class="card gap-projects-card" id="gapProjectsCard">
+    <div class="card-head">🔧 Skill-Gap Projects</div>
+    <p style="font-size:13px;color:var(--t2);margin-bottom:14px">One project per missing skill — each comes with a ready-to-use resume bullet:</p>
+    <div id="gapProjectsList"></div>
+  </div>
+
+  <button class="btn-ghost restart" onclick="restart()">← Start Over</button>
+</section>
+
+</main>
+
+<!-- ══ EXPLORE MODAL ═════════════════════════════════════════════════ -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-x" onclick="closeModal()">✕</button>
+
+    <div class="modal-top">
+      <span class="m-icon" id="mIcon"></span>
+      <div>
+        <div class="m-title" id="mTitle"></div>
+        <div class="m-desc"  id="mDesc"></div>
+        <div class="m-confidence" id="mConfidence"></div>
+      </div>
+    </div>
+
+    <div class="m-scores">
+      <div class="m-score-box"><div id="mPct" class="m-sval"></div><div class="m-slbl">Match %</div></div>
+      <div class="m-score-box"><div id="mFit" class="m-sval"></div><div class="m-slbl">Fit Level</div></div>
+      <div class="m-score-box"><div id="mDiff" class="m-sval"></div><div class="m-slbl">Difficulty</div></div>
+    </div>
+
+    <div class="m-section" id="mFirstStepWrap">
+      <div class="m-sh">🚀 First Step</div>
+      <p class="m-first-step" id="mFirstStep"></p>
+    </div>
+
+    <div class="m-section">
+      <div class="m-sh">✅ Skills You Have</div>
+      <div class="chips" id="mFound"></div>
+    </div>
+    <div class="m-section">
+      <div class="m-sh">📈 Skills to Gain</div>
+      <div class="chips" id="mMissing"></div>
+    </div>
+    <div class="m-section">
+      <div class="m-sh">🗺️ Learning Roadmap</div>
+      <div class="roadmap compact" id="mRoadmap"></div>
+    </div>
+    <div class="m-section" id="mGapWrap">
+      <div class="m-sh">🔧 Skill-Gap Projects</div>
+      <div id="mGapProjects"></div>
+    </div>
+  </div>
+</div>
+
+<footer>SkillBridge AI v3 · Smart Career Guidance · Built with FastAPI + pdfplumber</footer>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
